@@ -58,13 +58,14 @@ textarea{min-height:100px}
 </style>
 </head>
 <body>
-<header><h1 id="hello">Klar</h1><div class="date" id="today"></div></header>
+<header style="position:relative"><h1 id="hello">Klar</h1><div class="date" id="today"></div><button class="x" data-a="tab" data-k="more" style="position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))">Einstellungen</button></header>
 <main id="main"></main>
 <button class="fab" id="fab">+ Neu</button>
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
 <div id="timer" class="timer hidden"></div>
 
+<script src="lernen.js"></script>
 <script>
 "use strict";
 /* ---------- Daten ---------- */
@@ -115,6 +116,7 @@ function nowItems() {
     out.push({ kind: "task", id: t.id, score: t.due ? (n < 0 ? 0 : n === 0 ? 1 : n <= 3 ? 3 : 5) : 7, sort: t.due || "9999", tag: "Aufgabe", c: t.due ? color(t.due) : "blu",
       title: t.title, meta: t.due ? whenLabel(t.due) : "ohne Frist", step: open ? open.t : "Alles Wichtige ist getan.", btn: "Erledigt" });
   });
+  out.push(...learnItems());
   (S.google.cal || []).forEach(e => {
     const k = "gcal" + e.id; if (S.dismissed[k]) return;
     const t = new Date(e.at).getTime(); if (!e.allDay && t < tn - 36e5) return;
@@ -152,16 +154,17 @@ const ICON = {
   tasks: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
   bills: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
   events: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  learn: '<svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5-9-5zM7 11.5V16c0 1.5 2.5 3 5 3s5-1.500 5-3v-4.500"/></svg>',
   google: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
 };
-const TABS = [["now", "Jetzt"], ["tasks", "Aufgaben"], ["bills", "Rechnungen"], ["events", "Termine"], ["google", "Post"], ["more", "Mehr"]];
+const TABS = [["now", "Jetzt"], ["tasks", "Aufgaben"], ["bills", "Rechnungen"], ["events", "Termine"], ["google", "Post"], ["learn", "Lernen"]];
 
 function render() {
   document.getElementById("today").textContent = new Date().toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("nav").innerHTML = TABS.map(([k, l]) => `<button data-a="tab" data-k="${k}" class="${S.tab === k ? "on" : ""}">${ICON[k]}${l}</button>`).join("");
-  document.getElementById("fab").classList.toggle("hidden", ["now", "more", "google"].includes(S.tab));
-  document.getElementById("main").innerHTML = ({ now: vNow, tasks: vTasks, bills: vBills, events: vEvents, google: vGoogle, more: vMore })[S.tab]();
+  document.getElementById("fab").classList.toggle("hidden", ["now", "more", "google", "learn"].includes(S.tab));
+  document.getElementById("main").innerHTML = ({ now: vNow, tasks: vTasks, bills: vBills, events: vEvents, google: vGoogle, learn: vLearn, more: vMore })[S.tab]();
 }
 
 function vNow() {
@@ -185,7 +188,7 @@ function vNow() {
   h += `<div class="card now ${it.c}"><span class="tag ${it.c}">${it.tag}</span> <span class="sub">${esc(it.meta)}</span>
     <h2>${esc(it.title)}</h2>
     <div class="step"><b>Dein nächster Schritt</b>${esc(it.step)}</div>
-    <button class="btn grn" data-a="finish" data-kind="${it.kind}" data-id="${it.id}">${it.btn}</button>
+    <button class="btn grn" ${it.act ? Object.entries(it.act).map(([k, v]) => `data-${k === "a" ? "a" : k}="${esc(v)}"`).join(" ") : `data-a="finish" data-kind="${it.kind}" data-id="${it.id}"`}>${it.btn}</button>
     ${it.url ? `<a class="btn" style="text-align:center;text-decoration:none" href="${esc(it.url)}" target="_blank" rel="noopener">Mail öffnen</a>` : ""}
     <button class="btn" data-a="timer" data-t="${esc(it.step)}">Nur 10 Minuten starten</button>
     <div class="row"><button class="btn ghost" data-a="skip" data-key="${it.kind}${it.id}">Später</button>
@@ -402,6 +405,7 @@ document.addEventListener("click", e => {
   else if (a === "step") { const t = S.tasks.find(x => x.id === D.id), s = t.steps[D.i]; s.done = !s.done; if (s.done) S.done.push(todayIso()); t.done = t.steps.every(x => x.done); save(); render() }
   else if (a === "estep") { const s = S.events.find(x => x.id === D.id).list[D.i]; s.done = !s.done; if (s.done) S.done.push(todayIso()); save(); render() }
   else if (a === "paid") { S.bills.find(x => x.id === D.id).paid = true; S.done.push(todayIso()); save(); render(); toast("Bezahlt. Eine Sorge weniger.") }
+  else if (a.startsWith("L:")) learnClick(a, D);
   else if (a === "gload") loadGoogle(true);
   else if (a === "del") { if (pend !== D.id) { pend = D.id; toast("Nochmal tippen zum Löschen"); return } pend = null; { const k = D.kind === "task" ? "tasks" : D.kind === "bill" ? "bills" : "events"; S[k] = S[k].filter(x => x.id !== D.id); save(); render() } }
   else if (a === "ics") ics(D.kind, D.id);
