@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1565c0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Klar – Mein Tag</title>
+<style>
+:root{--red:#c62828;--redbg:#fdecea;--org:#e65100;--orgbg:#fff3e0;--grn:#2e7d32;--grnbg:#e8f5e9;--blu:#1565c0;--blubg:#e3f2fd;--ink:#14171a;--mut:#4d5560;--bg:#f4f6f8;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:18px;line-height:1.4;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 6px}
+header h1{font-size:15px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+header .date{font-size:24px;font-weight:800}
+main{padding:8px 14px 20px;max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #dfe3e8;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;padding:12px 2px 10px;border:0;background:none;font-size:13px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--blu);box-shadow:inset 0 3px 0 var(--blu)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.12);border-left:8px solid var(--blu)}
+.card.red{border-color:var(--red)}.card.org{border-color:var(--org)}.card.grn{border-color:var(--grn)}.card.blu{border-color:var(--blu)}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.tag.red{background:var(--redbg);color:var(--red)}.tag.org{background:var(--orgbg);color:var(--org)}.tag.grn{background:var(--grnbg);color:var(--grn)}.tag.blu{background:var(--blubg);color:var(--blu)}
+.now{border-left-width:12px;padding:20px 18px}
+.now h2{font-size:28px;line-height:1.2;margin:10px 0 6px;font-weight:800}
+.step{background:var(--blubg);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:20px}
+.step b{display:block;font-size:13px;color:var(--blu);text-transform:uppercase;letter-spacing:.05em}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:20px;font-weight:800;margin-top:10px;color:#fff;background:var(--blu)}
+.btn.grn{background:var(--grn)}.btn.red{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid #c9d0d8;font-size:17px;padding:12px}
+.row{display:flex;gap:8px}.row .btn{margin-top:10px}
+h3{font-size:20px;margin:18px 4px 4px}
+.sub{color:var(--mut);font-size:15px}
+.item{display:flex;align-items:center;gap:12px}
+.item .grow{flex:1;min-width:0}
+.item .t{font-weight:700;overflow-wrap:anywhere}
+.chk{width:34px;height:34px;border-radius:50%;border:3px solid #9aa4af;background:#fff;flex:none;font-size:20px;color:#fff;font-weight:900}
+.chk.on{background:var(--grn);border-color:var(--grn)}
+.x{border:0;background:none;color:var(--mut);font-size:15px;padding:8px;text-decoration:underline}
+.mood{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.mood button{padding:14px;border-radius:12px;border:2px solid #c9d0d8;background:#fff;font-size:18px;font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));background:var(--blu);color:#fff;border:0;border-radius:99px;padding:16px 22px;font-size:19px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.3);z-index:4}
+dialog{border:0;border-radius:20px;padding:18px;width:min(94vw,560px);margin:auto;max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;padding:12px;border:2px solid #c9d0d8;border-radius:10px;background:#fff}
+textarea{min-height:100px}
+.timer{position:fixed;inset:0;background:var(--blu);color:#fff;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.timer .big{font-size:25vw;font-weight:900;font-variant-numeric:tabular-nums}
+.timer p{font-size:22px;margin:8px 0 20px}
+.timer .btn{max-width:420px;background:#fff;color:var(--blu)}
+.banner{background:var(--orgbg);border-left:8px solid var(--org);border-radius:14px;padding:12px 14px;margin:10px 0;font-weight:700}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1 id="hello">Klar</h1><div class="date" id="today"></div></header>
+<main id="main"></main>
+<button class="fab" id="fab">+ Neu</button>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="timer" class="timer hidden"></div>
+
+<script>
+"use strict";
+/* ---------- Daten ---------- */
+const KEY = "klar.v1";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
+S = Object.assign({ tasks: [], bills: [], events: [], moods: {}, done: [], notified: {}, tab: "now" }, S || {});
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const iso = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) };
+const todayIso = () => iso(new Date());
+const midnight = s => { const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d) };
+const daysUntil = s => Math.round((midnight(s) - midnight(todayIso())) / 864e5);
+const fmtDate = s => midnight(s).toLocaleDateString("de-AT", { weekday: "short", day: "numeric", month: "short" });
+const fmtTime = s => new Date(s).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
+const lines = t => (t || "").split("\n").map(x => x.trim()).filter(Boolean);
+const skipped = new Set();
+let tiny = false; // Überforderungs-Modus
+
+/* ---------- Dringlichkeit ---------- */
+function whenLabel(d) {
+  const n = daysUntil(d);
+  if (n < 0) return "seit " + (-n) + (n === -1 ? " Tag" : " Tagen") + " überfällig";
+  if (n === 0) return "heute fällig";
+  if (n === 1) return "morgen fällig";
+  return "in " + n + " Tagen (" + fmtDate(d) + ")";
+}
+function color(d) { if (!d) return "blu"; const n = daysUntil(d); return n < 0 ? "red" : n <= 3 ? "org" : "blu" }
+
+function nowItems() {
+  const out = [], tn = Date.now();
+  S.bills.filter(b => !b.paid).forEach(b => {
+    const n = daysUntil(b.due);
+    out.push({ kind: "bill", id: b.id, score: n < 0 ? 0 : n <= 3 ? 1 : 6, sort: b.due, tag: "Rechnung", c: n < 0 ? "red" : n <= 3 ? "org" : "blu",
+      title: b.who + (b.amount ? " – " + b.amount : ""), meta: whenLabel(b.due), step: "Bezahlen und danach auf „Bezahlt“ tippen.", btn: "Bezahlt" });
+  });
+  S.events.forEach(e => {
+    const t = new Date(e.at).getTime(); if (t < tn - 36e5) return;
+    const n = daysUntil(e.at), open = e.list.find(i => !i.done);
+    if (n > 2) return;
+    out.push({ kind: "event", id: e.id, score: n <= 1 ? 2 : 4, sort: e.at, tag: "Termin", c: n <= 0 ? "org" : "blu",
+      title: e.title, meta: (n === 0 ? "heute " : n === 1 ? "morgen " : fmtDate(e.at) + " ") + fmtTime(e.at),
+      step: open ? "Vorbereiten: " + open.t : "Alles vorbereitet. Hingehen reicht.", btn: open ? "Erledigt" : "Ok" });
+  });
+  S.tasks.filter(t => !t.done).forEach(t => {
+    const open = t.steps.find(s => !s.done), n = t.due ? daysUntil(t.due) : 99;
+    out.push({ kind: "task", id: t.id, score: t.due ? (n < 0 ? 0 : n === 0 ? 1 : n <= 3 ? 3 : 5) : 7, sort: t.due || "9999", tag: "Aufgabe", c: t.due ? color(t.due) : "blu",
+      title: t.title, meta: t.due ? whenLabel(t.due) : "ohne Frist", step: open ? open.t : "Alles Wichtige ist getan.", btn: "Erledigt" });
+  });
+  return out.sort((a, b) => a.score - b.score || a.sort.localeCompare(b.sort));
+}
+
+/* ---------- Aktionen ---------- */
+function finish(kind, id) {
+  if (kind === "bill") { const b = S.bills.find(x => x.id === id); b.paid = true }
+  if (kind === "event") { const e = S.events.find(x => x.id === id), o = e.list.find(i => !i.done); if (o) o.done = true }
+  if (kind === "task") { const t = S.tasks.find(x => x.id === id), o = t.steps.find(s => !s.done); if (o) o.done = true; if (!t.steps.some(s => !s.done)) t.done = true }
+  S.done.push(todayIso()); save(); render();
+  toast(["Gut gemacht.", "Weiter so.", "Ein Schritt weniger.", "Erledigt."][S.done.length % 4]);
+}
+let toastEl;
+function toast(m) {
+  clearTimeout(toastEl); let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:#14171a;color:#fff;padding:12px 20px;border-radius:99px;font-weight:700;z-index:30"; document.body.appendChild(t) }
+  t.textContent = m; t.style.display = "block"; toastEl = setTimeout(() => t.style.display = "none", 2200);
+}
+
+/* ---------- Ansichten ---------- */
+const ICON = {
+  now: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+  bills: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  events: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
+};
+const TABS = [["now", "Jetzt"], ["tasks", "Aufgaben"], ["bills", "Rechnungen"], ["events", "Termine"], ["more", "Mehr"]];
+
+function render() {
+  document.getElementById("today").textContent = new Date().toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("nav").innerHTML = TABS.map(([k, l]) => `<button data-a="tab" data-k="${k}" class="${S.tab === k ? "on" : ""}">${ICON[k]}${l}</button>`).join("");
+  document.getElementById("fab").classList.toggle("hidden", S.tab === "now" || S.tab === "more");
+  document.getElementById("main").innerHTML = ({ now: vNow, tasks: vTasks, bills: vBills, events: vEvents, more: vMore })[S.tab]();
+}
+
+function vNow() {
+  let h = "";
+  const mood = S.moods[todayIso()];
+  if (!mood) {
+    h += `<div class="card blu"><div class="t"><b>Wie geht es dir gerade?</b></div><div class="mood">
+      ${[["gut", "Gut"], ["muede", "Müde"], ["gestresst", "Gestresst"], ["ueber", "Überfordert"], ["lustlos", "Lustlos"], ["unruhig", "Unruhig"]].map(([k, l]) => `<button data-a="mood" data-k="${k}">${l}</button>`).join("")}</div></div>`;
+  }
+  const hard = ["gestresst", "ueber"].includes(mood) || tiny;
+  const items = nowItems().filter(i => !skipped.has(i.kind + i.id));
+  const alerts = items.filter(i => i.score <= 1).length;
+  if (!items.length) {
+    const any = nowItems().length;
+    h += any ? `<div class="empty"><b>Für jetzt ist nichts mehr offen.</b><br>Du hast alles Dringende gesehen.<br><button class="btn ghost" data-a="unskip">Zurückgestellte zeigen</button></div>`
+      : `<div class="empty"><b>Alles erledigt.</b><br>Nichts ist offen. Trag unten Aufgaben, Rechnungen oder Termine ein.</div>`;
+    return h + stats();
+  }
+  const it = items[0];
+  if (hard) h += `<div class="banner">Ruhiger Modus. Nur ein Schritt. Atme 3 Mal tief durch. Dann nur das hier.</div>`;
+  h += `<div class="card now ${it.c}"><span class="tag ${it.c}">${it.tag}</span> <span class="sub">${esc(it.meta)}</span>
+    <h2>${esc(it.title)}</h2>
+    <div class="step"><b>Dein nächster Schritt</b>${esc(it.step)}</div>
+    <button class="btn grn" data-a="finish" data-kind="${it.kind}" data-id="${it.id}">${it.btn}</button>
+    <button class="btn" data-a="timer" data-t="${esc(it.step)}">Nur 10 Minuten starten</button>
+    <div class="row"><button class="btn ghost" data-a="skip" data-key="${it.kind}${it.id}">Später</button>
+    <button class="btn ghost" data-a="tiny">${tiny ? "Normal" : "Überfordert"}</button></div></div>`;
+  if (!hard && items.length > 1) {
+    h += `<h3>Danach</h3>` + items.slice(1, 4).map(i => `<div class="card ${i.c}"><div class="item"><div class="grow"><span class="tag ${i.c}">${i.tag}</span><div class="t">${esc(i.title)}</div><div class="sub">${esc(i.meta)}</div></div></div></div>`).join("");
+  }
+  return h + stats(alerts);
+}
+function stats() {
+  const n = S.done.filter(d => d === todayIso()).length;
+  return `<p class="sub" style="text-align:center;margin-top:18px">Heute erledigt: <b>${n}</b></p>`;
+}
+
+function vTasks() {
+  const open = S.tasks.filter(t => !t.done), done = S.tasks.filter(t => t.done);
+  let h = "<h3>Aufgaben</h3>";
+  if (!open.length) h += `<div class="empty">Keine offenen Aufgaben.<br>Tippe auf „+ Neu“.</div>`;
+  h += open.sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).map(t => {
+    const c = t.due ? color(t.due) : "blu", d = t.steps.filter(s => s.done).length;
+    return `<div class="card ${c}"><div class="item"><div class="grow"><div class="t">${esc(t.title)}</div>
+      <div class="sub">${t.due ? esc(whenLabel(t.due)) : "ohne Frist"} · Schritte ${d}/${t.steps.length}</div></div>
+      <button class="x" data-a="del" data-kind="task" data-id="${t.id}">Löschen</button></div>
+      ${t.steps.map((s, i) => `<div class="item" style="margin-top:8px"><button class="chk ${s.done ? "on" : ""}" data-a="step" data-id="${t.id}" data-i="${i}">${s.done ? "✓" : ""}</button><div class="grow" style="${s.done ? "text-decoration:line-through;color:#7a838c" : ""}">${esc(s.t)}</div></div>`).join("")}</div>`;
+  }).join("");
+  if (done.length) h += `<h3>Erledigt</h3>` + done.slice(-5).map(t => `<div class="card grn"><div class="item"><div class="grow t">${esc(t.title)}</div><button class="x" data-a="del" data-kind="task" data-id="${t.id}">Löschen</button></div></div>`).join("");
+  return h;
+}
+
+function vBills() {
+  const open = S.bills.filter(b => !b.paid).sort((a, b) => a.due.localeCompare(b.due)), paid = S.bills.filter(b => b.paid);
+  let h = "<h3>Rechnungen</h3>";
+  if (!open.length) h += `<div class="empty">Keine offenen Rechnungen.</div>`;
+  h += open.map(b => { const c = color(b.due); return `<div class="card ${c}"><div class="item"><div class="grow"><span class="tag ${c}">${esc(whenLabel(b.due))}</span>
+    <div class="t" style="margin-top:4px">${esc(b.who)}</div><div class="sub">${esc(b.amount || "")}</div></div></div>
+    <div class="row"><button class="btn grn" data-a="paid" data-id="${b.id}">Bezahlt</button><button class="btn ghost" data-a="ics" data-kind="bill" data-id="${b.id}">Ins Kalender</button></div>
+    <button class="x" data-a="del" data-kind="bill" data-id="${b.id}">Löschen</button></div>` }).join("");
+  if (paid.length) h += `<h3>Bezahlt</h3>` + paid.slice(-5).map(b => `<div class="card grn"><div class="item"><div class="grow"><div class="t">${esc(b.who)}</div><div class="sub">${esc(b.amount || "")}</div></div><button class="x" data-a="del" data-kind="bill" data-id="${b.id}">Löschen</button></div></div>`).join("");
+  return h;
+}
+
+function vEvents() {
+  const up = S.events.filter(e => new Date(e.at) > Date.now() - 36e5).sort((a, b) => a.at.localeCompare(b.at));
+  let h = "<h3>Termine</h3>";
+  if (!up.length) h += `<div class="empty">Keine Termine.<br>Tippe auf „+ Neu“.</div>`;
+  h += up.map(e => { const n = daysUntil(e.at), c = n <= 1 ? "org" : "blu";
+    return `<div class="card ${c}"><span class="tag ${c}">${n === 0 ? "heute" : n === 1 ? "morgen" : esc(fmtDate(e.at))} ${esc(fmtTime(e.at))}</span>
+    <div class="t" style="margin:4px 0">${esc(e.title)}</div>
+    ${e.list.map((s, i) => `<div class="item" style="margin-top:8px"><button class="chk ${s.done ? "on" : ""}" data-a="estep" data-id="${e.id}" data-i="${i}">${s.done ? "✓" : ""}</button><div class="grow" style="${s.done ? "text-decoration:line-through;color:#7a838c" : ""}">${esc(s.t)}</div></div>`).join("")}
+    <div class="row"><button class="btn ghost" data-a="ics" data-kind="event" data-id="${e.id}">Ins Kalender</button></div>
+    <button class="x" data-a="del" data-kind="event" data-id="${e.id}">Löschen</button></div>` }).join("");
+  return h;
+}
+
+function vMore() {
+  const perm = "Notification" in window ? Notification.permission : "nicht möglich";
+  return `<h3>Erinnerungen</h3><div class="card blu">
+    <p>Status: <b>${perm === "granted" ? "an" : perm === "denied" ? "gesperrt" : perm === "default" ? "aus" : esc(perm)}</b></p>
+    <p class="sub" style="margin:8px 0">Meldungen kommen, solange die App geöffnet oder im Hintergrund ist. Für sichere Erinnerungen nutze „Ins Kalender“ bei Rechnungen und Terminen. Dein Google Kalender meldet sich dann zuverlässig.</p>
+    <button class="btn" data-a="perm">Meldungen erlauben</button></div>
+    <h3>Daten sichern</h3><div class="card blu"><p class="sub">Alle Daten liegen nur auf diesem Gerät.</p>
+    <button class="btn ghost" data-a="export">Sicherung speichern</button>
+    <button class="btn ghost" data-a="import">Sicherung laden</button><input type="file" id="imp" class="hidden" accept="application/json"></div>
+    <h3>So geht es</h3><div class="card blu"><p>1. Tab <b>Jetzt</b> öffnen.<br>2. Den einen Schritt machen.<br>3. <b>Erledigt</b> tippen.<br>4. Keine Lust? <b>Nur 10 Minuten</b>.</p></div>`;
+}
+
+/* ---------- Formulare ---------- */
+function form(kind) {
+  const d = document.getElementById("dlg");
+  const T = {
+    task: ["Neue Aufgabe", `<label>Was?</label><input id="f1" placeholder="z. B. Bericht fertig machen"><label>Frist (optional)</label><input id="f2" type="date"><label>Kleine Schritte (eine Zeile je Schritt)</label><textarea id="f3" placeholder="Datei öffnen&#10;Titel schreiben&#10;Ersten Absatz schreiben"></textarea>`],
+    bill: ["Neue Rechnung", `<label>Von wem?</label><input id="f1" placeholder="z. B. Swisscom"><label>Betrag</label><input id="f2" placeholder="CHF 85.50" inputmode="decimal"><label>Zahlungsfrist</label><input id="f3" type="date">`],
+    event: ["Neuer Termin", `<label>Was?</label><input id="f1" placeholder="z. B. Prüfung Modul 3"><label>Wann?</label><input id="f2" type="datetime-local"><label>Vorbereitung (eine Zeile je Punkt)</label><textarea id="f3" placeholder="Unterlagen einpacken&#10;Anfahrt prüfen&#10;Früh schlafen"></textarea>`]
+  }[kind];
+  d.innerHTML = `<h3 style="margin-top:0">${T[0]}</h3>${T[1]}<button class="btn grn" data-a="save" data-kind="${kind}">Speichern</button><button class="btn ghost" data-a="close">Abbrechen</button>`;
+  d.showModal();
+}
+function saveForm(kind) {
+  const v = i => document.getElementById("f" + i).value.trim();
+  if (!v(1)) { toast("Bitte Namen eintragen."); return }
+  if (kind === "task") {
+    let st = lines(document.getElementById("f3").value); if (!st.length) st = ["Anfangen: 5 Minuten daran sitzen"];
+    S.tasks.push({ id: uid(), title: v(1), due: v(2), steps: st.map(t => ({ t, done: false })), done: false });
+  }
+  if (kind === "bill") { if (!v(3)) { toast("Bitte Frist eintragen."); return } S.bills.push({ id: uid(), who: v(1), amount: v(2), due: v(3), paid: false }) }
+  if (kind === "event") { if (!v(2)) { toast("Bitte Zeit eintragen."); return } S.events.push({ id: uid(), title: v(1), at: v(2), list: lines(document.getElementById("f3").value).map(t => ({ t, done: false })) }) }
+  save(); document.getElementById("dlg").close(); render(); toast("Gespeichert.");
+}
+
+/* ---------- Timer ---------- */
+let tInt;
+function timer(text, mins = 10) {
+  const el = document.getElementById("timer"), end = Date.now() + mins * 60000;
+  el.classList.remove("hidden");
+  const draw = () => {
+    const left = Math.max(0, end - Date.now()), m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
+    el.innerHTML = `<div class="sub" style="color:#cfe3ff">NUR DAS HIER</div><p><b>${esc(text)}</b></p><div class="big">${m}:${String(s).padStart(2, "0")}</div>
+      ${left ? "" : "<p><b>Geschafft. Du darfst aufhören.</b></p>"}
+      <button class="btn" data-a="tmore">${left ? "Abbrechen" : "Noch 10 Minuten"}</button>${left ? "" : '<button class="btn" data-a="tend">Fertig für jetzt</button>'}`;
+    if (!left) { clearInterval(tInt); try { navigator.vibrate && navigator.vibrate([300, 150, 300]) } catch (e) {} notify("Zeit um", "Du darfst aufhören oder weitermachen.") }
+  };
+  clearInterval(tInt); draw(); tInt = setInterval(draw, 500); el._text = text;
+}
+function endTimer() { clearInterval(tInt); document.getElementById("timer").classList.add("hidden") }
+
+/* ---------- Kalender-Datei ---------- */
+function ics(kind, id) {
+  const z = n => String(n).padStart(2, "0"), stamp = d => d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + "T" + z(d.getUTCHours()) + z(d.getUTCMinutes()) + "00Z";
+  const dayStr = s => s.slice(0, 10).replace(/-/g, "");
+  let ev;
+  const clean = s => String(s).replace(/[\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  if (kind === "bill") {
+    const b = S.bills.find(x => x.id === id), nxt = new Date(midnight(b.due).getTime() + 864e5 + 36e5);
+    ev = [`SUMMARY:${clean("Rechnung zahlen: " + b.who + " " + (b.amount || ""))}`, `DTSTART;VALUE=DATE:${dayStr(b.due)}`, `DTEND;VALUE=DATE:${iso(nxt).replace(/-/g, "")}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Rechnung zahlen", "TRIGGER:-P2DT15H", "END:VALARM", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Rechnung morgen fällig", "TRIGGER:-PT15H", "END:VALARM"];
+  } else {
+    const e = S.events.find(x => x.id === id), st = new Date(e.at), en = new Date(st.getTime() + 36e5);
+    ev = [`SUMMARY:${clean(e.title)}`, `DTSTART:${stamp(st)}`, `DTEND:${stamp(en)}`, `DESCRIPTION:${clean(e.list.map(i => "- " + i.t).join("\n"))}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Termin morgen", "TRIGGER:-P1D", "END:VALARM", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Termin gleich", "TRIGGER:-PT30M", "END:VALARM"];
+  }
+  const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Klar//DE", "BEGIN:VEVENT", "UID:" + id + "@klar", "DTSTAMP:" + stamp(new Date()), ...ev, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  download("klar-" + kind + ".ics", txt, "text/calendar");
+}
+function download(name, txt, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type })); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500);
+}
+
+/* ---------- Meldungen ---------- */
+async function notify(title, body, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, { body, tag, icon: "icon-192.png", vibrate: [200, 100, 200] }); else new Notification(title, { body, tag });
+  } catch (e) {}
+}
+function checkReminders() {
+  nowItems().forEach(i => {
+    if (i.score > 2) return;
+    const k = i.kind + i.id + todayIso();
+    if (S.notified[k]) return;
+    S.notified[k] = 1; notify(i.tag + ": " + i.title, i.meta + ". " + i.step, k);
+  });
+  Object.keys(S.notified).forEach(k => { if (!k.endsWith(todayIso())) delete S.notified[k] });
+  save();
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const a = b.dataset.a, D = b.dataset;
+  if (a === "tab") { S.tab = D.k; save(); render(); window.scrollTo(0, 0) }
+  else if (a === "mood") { S.moods[todayIso()] = D.k; if (D.k === "ueber" || D.k === "gestresst") tiny = true; save(); render() }
+  else if (a === "finish") finish(D.kind, D.id);
+  else if (a === "skip") { skipped.add(D.key); render() }
+  else if (a === "unskip") { skipped.clear(); render() }
+  else if (a === "tiny") { tiny = !tiny; render() }
+  else if (a === "timer") timer(D.t);
+  else if (a === "tmore") { if (document.getElementById("timer").textContent.includes("Geschafft")) timer(document.getElementById("timer")._text); else endTimer() }
+  else if (a === "tend") endTimer();
+  else if (a === "step") { const t = S.tasks.find(x => x.id === D.id), s = t.steps[D.i]; s.done = !s.done; if (s.done) S.done.push(todayIso()); t.done = t.steps.every(x => x.done); save(); render() }
+  else if (a === "estep") { const s = S.events.find(x => x.id === D.id).list[D.i]; s.done = !s.done; if (s.done) S.done.push(todayIso()); save(); render() }
+  else if (a === "paid") { S.bills.find(x => x.id === D.id).paid = true; S.done.push(todayIso()); save(); render(); toast("Bezahlt. Eine Sorge weniger.") }
+  else if (a === "del") { if (confirm("Wirklich löschen?")) { const k = D.kind === "task" ? "tasks" : D.kind === "bill" ? "bills" : "events"; S[k] = S[k].filter(x => x.id !== D.id); save(); render() } }
+  else if (a === "ics") ics(D.kind, D.id);
+  else if (a === "save") saveForm(D.kind);
+  else if (a === "close") document.getElementById("dlg").close();
+  else if (a === "perm") { if (!("Notification" in window)) return toast("Dieses Gerät kann das nicht."); Notification.requestPermission().then(p => { render(); if (p === "granted") { notify("Klar", "Meldungen sind an."); checkReminders() } }) }
+  else if (a === "export") download("klar-sicherung-" + todayIso() + ".json", JSON.stringify(S), "application/json");
+  else if (a === "import") document.getElementById("imp").click();
+});
+document.getElementById("fab").onclick = () => form(S.tab === "tasks" ? "task" : S.tab === "bills" ? "bill" : "event");
+document.addEventListener("change", e => {
+  if (e.target.id !== "imp") return;
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { const o = JSON.parse(t); if (o && o.tasks && o.bills && o.events) { S = Object.assign(S, o); save(); render(); toast("Geladen.") } else toast("Datei passt nicht.") }).catch(() => toast("Datei passt nicht."));
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkReminders() } });
+
+render(); checkReminders(); setInterval(checkReminders, 60000);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
