@@ -270,20 +270,26 @@ async function loadGoogle(manual) {
   try {
     if (typeof claude === "undefined") throw new Error("nur in der Claude-Version");
     const mcp = await claude.use("mcp"); if (!mcp) throw new Error("keine Verbindung erlaubt");
-    const cal = [], from = new Date(), to = new Date(Date.now() + 3 * 864e5), fm = d => iso(d) + "T00:00:00";
+    const cal = [], errs = [], from = new Date(), to = new Date(Date.now() + 7 * 864e5), fm = d => iso(d) + "T00:00:00";
     const lc = payloadOf(await mcp.callTool("Google Calendar", "list_calendars", {}));
-    for (const c of (lc.calendars || [])) {
-      if (/weeknum|moon|htjfa|ht3jlfaac/i.test(c.id) || /^(Kalenderwochen|Mondphasen)$/.test(c.summary)) continue;
+    const list = (lc.calendars || lc.items || []).filter(c => !(/weeknum|moon|ht3jlfaac/i.test(c.id) || /^(Kalenderwochen|Mondphasen)$/.test(c.summary)));
+    list.sort((x, y) => (/@gmail\.com$/.test(y.id) ? 1 : 0) - (/@gmail\.com$/.test(x.id) ? 1 : 0));
+    G.calCount = list.length; let okCount = 0;
+    for (const c of list) {
       const name = /^https?:/.test(c.summary || "") ? "Importiert" : (c.summary || "").trim();
-      try {
-        const ev = payloadOf(await mcp.callTool("Google Calendar", "list_events", { calendarId: c.id, startTime: fm(from), endTime: fm(to), orderBy: "startTime", pageSize: 25 }));
-        (ev.events || ev.items || []).forEach(e => {
-          const st = e.start, s = typeof st === "string" ? st : st && (st.dateTime || st.date); if (!s) return;
-          const allDay = s.length <= 10;
-          cal.push({ id: (e.id || e.eventId || uid()) + "", title: e.summary || e.title || "(ohne Titel)", at: allDay ? s + "T00:00" : s.slice(0, 16), allDay, cal: name });
-        });
-      } catch (e) {}
+      let ev = null;
+      for (let t = 0; t < 2 && !ev; t++) {
+        try { ev = payloadOf(await mcp.callTool("Google Calendar", "list_events", { calendarId: c.id, startTime: fm(from), endTime: fm(to), orderBy: "startTime", pageSize: 20 })) }
+        catch (e) { if (t) errs.push(name + ": " + String(e && (e.code || e.message) || e).slice(0, 80)); else await new Promise(r => setTimeout(r, 700)) }
+      }
+      if (!ev) continue; okCount++;
+      (ev.events || ev.items || []).forEach(e => {
+        const st = e.start, s = typeof st === "string" ? st : st && (st.dateTime || st.date); if (!s) return;
+        const allDay = s.length <= 10;
+        cal.push({ id: (e.id || e.eventId || uid()) + "", title: e.summary || e.title || "(ohne Titel)", at: allDay ? s + "T00:00" : s.slice(0, 16), allDay, cal: name });
+      });
     }
+    G.calOk = okCount; G.calErrs = errs.slice(0, 4);
     const mails = async q => (payloadOf(await mcp.callTool("Gmail", "search_threads", { query: q, pageSize: 12, view: "THREAD_VIEW_SUMMARY" })).threads || []).map(t => {
       const m = (t.messages || []).slice(-1)[0] || {};
       return { id: t.id, subject: m.subject || t.subject || "(ohne Betreff)", sender: String(m.sender || "").replace(/<.*>/, "").trim() || "unbekannt", url: linkOk(t.viewUrl || m.viewUrl) };
@@ -291,7 +297,7 @@ async function loadGoogle(manual) {
     G.bills = await mails('in:inbox newer_than:30d (rechnung OR invoice OR zahlungserinnerung OR mahnung OR faktura OR "zahlbar bis" OR "QR-Rechnung") -category:promotions');
     const billIds = new Set(G.bills.map(b => b.id));
     G.reply = (await mails("in:inbox is:unread newer_than:14d -category:promotions -category:social -category:forums")).filter(m => !billIds.has(m.id));
-    cal.sort((a, b) => a.at.localeCompare(b.at)); G.cal = cal; G.at = Date.now(); G.err = "";
+    const seen = new Set(); G.cal = cal.filter(e => { const k = e.title + e.at; if (seen.has(k)) return false; seen.add(k); return true }).sort((a, b) => a.at.localeCompare(b.at)); G.at = Date.now(); G.err = "";
   } catch (e) { G.err = String(e && e.message || e) }
   gBusy = false; save(); render(); if (!G.err) checkReminders();
 }
@@ -300,7 +306,7 @@ function vGoogle() {
   let h = `<h3>Post und Kalender</h3><div class="card blu"><p class="sub">${G.at ? "Stand: vor " + ago + " Min." : "Noch nicht geladen."} Es wird nur gelesen. Nichts wird gesendet, gelöscht oder verändert.</p>
     ${G.err ? `<p style="color:var(--red);font-weight:700;margin-top:6px">Fehler: ${esc(G.err)}</p>` : ""}
     <button class="btn" data-a="gload">${gBusy ? "Lädt …" : "Jetzt aktualisieren"}</button></div>`;
-  h += `<h3>Termine, nächste 3 Tage</h3>` + ((G.cal || []).length ? G.cal.map(e => { const n = daysUntil(e.at);
+  h += `<h3>Termine, nächste 7 Tage</h3>` + (G.at ? `<p class="sub" style="margin:0 4px">Kalender gelesen: ${G.calOk || 0} von ${G.calCount || 0}.${(G.calErrs || []).length ? " Fehler: " + esc(G.calErrs.join("; ")) : ""}</p>` : "") + ((G.cal || []).length ? G.cal.map(e => { const n = daysUntil(e.at);
     return `<div class="card ${n <= 0 ? "org" : "blu"}"><span class="tag ${n <= 0 ? "org" : "blu"}">${n === 0 ? "heute" : n === 1 ? "morgen" : esc(fmtDate(e.at))} ${e.allDay ? "ganztägig" : esc(fmtTime(e.at))}</span><div class="t" style="margin-top:4px">${esc(e.title)}</div><div class="sub">${esc(e.cal)}</div></div>` }).join("") : `<div class="empty">Keine Termine gefunden.</div>`);
   const mail = (arr, c) => arr.map(m => `<div class="card ${c}"><div class="t">${esc(m.subject)}</div><div class="sub">von ${esc(m.sender)}</div>${m.url ? `<a class="x" href="${esc(m.url)}" target="_blank" rel="noopener">Mail öffnen</a>` : ""}</div>`).join("");
   h += `<h3>Rechnungen im Postfach</h3>` + (G.bills.length ? mail(G.bills, "org") : `<div class="empty">Keine gefunden.</div>`);
